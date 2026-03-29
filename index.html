@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#667eea">
+    <meta name="description" content="Game lompat dan lari seperti Chrome Dino">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Jump Run">
+    
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <title>Jump Run Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            max-width: 800px;
+            height: 100vh;
+            max-height: 400px;
+            background: #f7f7f7;
+            overflow: hidden;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.3);
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 70%, #90EE90 70%, #90EE90 100%);
+        }
+
+        #scoreBoard {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            z-index: 10;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.8);
+        }
+
+        #gameOver {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            display: none;
+            z-index: 20;
+            background: rgba(255,255,255,0.95);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 30px rgba(0,0,0,0.3);
+        }
+
+        #gameOver h2 {
+            color: #e74c3c;
+            font-size: 36px;
+            margin-bottom: 15px;
+        }
+
+        #gameOver p {
+            font-size: 20px;
+            color: #333;
+            margin: 10px 0;
+        }
+
+        #restartBtn {
+            margin-top: 20px;
+            padding: 15px 40px;
+            font-size: 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(52,152,219,0.4);
+            transition: all 0.3s;
+        }
+
+        #restartBtn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 10px rgba(52,152,219,0.4);
+        }
+
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+        }
+
+        #startScreen h1 {
+            color: white;
+            font-size: 42px;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+        }
+
+        #startScreen p {
+            color: #fff;
+            font-size: 18px;
+            margin: 10px 0;
+            text-align: center;
+            padding: 0 20px;
+        }
+
+        #startBtn {
+            margin-top: 30px;
+            padding: 15px 50px;
+            font-size: 24px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(39,174,96,0.4);
+            transition: all 0.3s;
+        }
+
+        #startBtn:active {
+            transform: scale(0.95);
+        }
+
+        #installPrompt {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.95);
+            padding: 15px 25px;
+            border-radius: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 100;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateX(-50%) translateY(100px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(-50%) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        #installPrompt button {
+            margin: 0 10px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 20px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #installBtn {
+            background: #27ae60;
+            color: white;
+        }
+
+        #dismissBtn {
+            background: #95a5a6;
+            color: white;
+        }
+
+        #installPrompt button:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body>
+    <div id="installPrompt">
+        <span style="margin-right: 15px;">📱 Install aplikasi ini?</span>
+        <button id="installBtn">Install</button>
+        <button id="dismissBtn">Nanti</button>
+    </div>
+
+    <div id="gameContainer">
+        <div id="scoreBoard">Score: 0</div>
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="startScreen">
+            <h1>🦖 Jump Run Game</h1>
+            <p>Ketuk layar untuk melompat</p>
+            <p>Hindari rintangan!</p>
+            <button id="startBtn">MULAI GAME</button>
+        </div>
+
+        <div id="gameOver">
+            <h2>GAME OVER!</h2>
+            <p id="finalScore">Score: 0</p>
+            <p id="highScore">High Score: 0</p>
+            <button id="restartBtn">MAIN LAGI</button>
+        </div>
+    </div>
+
+    <script>
+        // PWA Install
+        let deferredPrompt;
+        const installPrompt = document.getElementById('installPrompt');
+        const installBtn = document.getElementById('installBtn');
+        const dismissBtn = document.getElementById('dismissBtn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installPrompt.style.display = 'block';
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                console.log(`User response: ${outcome}`);
+                deferredPrompt = null;
+                installPrompt.style.display = 'none';
+            }
+        });
+
+        dismissBtn.addEventListener('click', () => {
+            installPrompt.style.display = 'none';
+        });
+
+        // Register Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => {
+                        console.log('SW registered:', registration);
+                    })
+                    .catch(error => {
+                        console.log('SW registration failed:', error);
+                    });
+            });
+        }
+
+        // Game Code
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreBoard = document.getElementById('scoreBoard');
+        const gameOverScreen = document.getElementById('gameOver');
+        const startScreen = document.getElementById('startScreen');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const finalScoreEl = document.getElementById('finalScore');
+        const highScoreEl = document.getElementById('highScore');
+
+        // Set canvas size
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Game variables
+        let gameRunning = false;
+        let score = 0;
+        let highScore = localStorage.getItem('highScore') || 0;
+        let gameSpeed = 6;
+        let gravity = 0.8;
+
+        // Player
+        const player = {
+            x: 50,
+            y: 0,
+            width: 40,
+            height: 50,
+            velocityY: 0,
+            jumping: false,
+            color: '#e74c3c'
+        };
+
+        // Obstacles
+        let obstacles = [];
+        let obstacleTimer = 0;
+        let obstacleInterval = 100;
+
+        // Clouds
+        let clouds = [];
+        for (let i = 0; i < 3; i++) {
+            clouds.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * 100 + 20,
+                width: 60 + Math.random() * 40,
+                height: 30
+            });
+        }
+
+        // Ground level
+        function getGroundLevel() {
+            return canvas.height - 80;
+        }
+
+        // Initialize player position
+        function initPlayer() {
+            player.y = getGroundLevel() - player.height;
+            player.velocityY = 0;
+            player.jumping = false;
+        }
+
+        // Draw player (dinosaur-like)
+        function drawPlayer() {
+            ctx.fillStyle = player.color;
+            
+            // Body
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            
+            // Head
+            ctx.fillRect(player.x + player.width - 15, player.y - 15, 20, 20);
+            
+            // Eye
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(player.x + player.width - 8, player.y - 10, 6, 6);
+            
+            // Legs (animated)
+            ctx.fillStyle = player.color;
+            const legOffset = Math.floor(Date.now() / 100) % 2 === 0 ? 5 : 0;
+            ctx.fillRect(player.x + 5, player.y + player.height, 8, 15);
+            ctx.fillRect(player.x + player.width - 13 + legOffset, player.y + player.height, 8, 15);
+        }
+
+        // Draw clouds
+        function drawClouds() {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            clouds.forEach(cloud => {
+                ctx.beginPath();
+                ctx.arc(cloud.x, cloud.y, 15, 0, Math.PI * 2);
+                ctx.arc(cloud.x + 20, cloud.y, 20, 0, Math.PI * 2);
+                ctx.arc(cloud.x + 40, cloud.y, 15, 0, Math.PI * 2);
+                ctx.fill();
+                
+                cloud.x -= 0.5;
+                if (cloud.x < -cloud.width) {
+                    cloud.x = canvas.width + 50;
+                    cloud.y = Math.random() * 100 + 20;
+                }
+            });
+        }
+
+        // Draw ground
+        function drawGround() {
+            const groundY = getGroundLevel() + player.height;
+            
+            // Ground
+            ctx.fillStyle = '#8B4513';
+            ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+            
+            // Ground line
+            ctx.strokeStyle = '#654321';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, groundY);
+            ctx.lineTo(canvas.width, groundY);
+            ctx.stroke();
+        }
+
+        // Create obstacle
+        function createObstacle() {
+            const types = ['cactus', 'rock', 'bird'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            
+            let obstacle = {
+                x: canvas.width,
+                type: type,
+                passed: false
+            };
+
+            if (type === 'bird') {
+                obstacle.y = getGroundLevel() - 100 - Math.random() * 50;
+                obstacle.width = 45;
+                obstacle.height = 30;
+            } else if (type === 'cactus') {
+                obstacle.y = getGroundLevel() - 40;
+                obstacle.width = 25;
+                obstacle.height = 40;
+            } else {
+                obstacle.y = getGroundLevel() - 30;
+                obstacle.width = 35;
+                obstacle.height = 30;
+            }
+
+            obstacles.push(obstacle);
+        }
+
+        // Draw obstacle
+        function drawObstacle(obs) {
+            if (obs.type === 'cactus') {
+                ctx.fillStyle = '#2ecc71';
+                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+                ctx.fillRect(obs.x + 5, obs.y - 10, 5, 15);
+                ctx.fillRect(obs.x + 15, obs.y - 10, 5, 15);
+            } else if (obs.type === 'rock') {
+                ctx.fillStyle = '#7f8c8d';
+                ctx.beginPath();
+                ctx.moveTo(obs.x, obs.y + obs.height);
+                ctx.lineTo(obs.x + obs.width / 2, obs.y);
+                ctx.lineTo(obs.x + obs.width, obs.y + obs.height);
+                ctx.closePath();
+                ctx.fill();
+            } else if (obs.type === 'bird') {
+                ctx.fillStyle = '#34495e';
+                ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+                // Wings
+                const wingY = obs.y + 10 + Math.sin(Date.now() / 100) * 5;
+                ctx.fillRect(obs.x - 10, wingY, 15, 5);
+                ctx.fillRect(obs.x + obs.width - 5, wingY, 15, 5);
+            }
+        }
+
+        // Update obstacles
+        function updateObstacles() {
+            obstacleTimer++;
+            
+            if (obstacleTimer > obstacleInterval) {
+                createObstacle();
+                obstacleTimer = 0;
+                obstacleInterval = 60 + Math.random() * 80;
+            }
+
+            obstacles.forEach((obs, index) => {
+                obs.x -= gameSpeed;
+
+                // Check if passed
+                if (!obs.passed && obs.x + obs.width < player.x) {
+                    obs.passed = true;
+                    score++;
+                    scoreBoard.textContent = 'Score: ' + score;
+                    
+                    // Increase speed
+                    if (score % 10 === 0) {
+                        gameSpeed += 0.5;
+                    }
+                }
+
+                // Remove off-screen obstacles
+                if (obs.x + obs.width < 0) {
+                    obstacles.splice(index, 1);
+                }
+
+                // Collision detection
+                if (checkCollision(player, obs)) {
+                    endGame();
+                }
+            });
+        }
+
+        // Check collision
+        function checkCollision(player, obstacle) {
+            return player.x < obstacle.x + obstacle.width &&
+                   player.x + player.width > obstacle.x &&
+                   player.y < obstacle.y + obstacle.height &&
+                   player.y + player.height > obstacle.y;
+        }
+
+        // Jump
+        function jump() {
+            if (!player.jumping) {
+                player.velocityY = -15;
+                player.jumping = true;
+            }
+        }
+
+        // Update player
+        function updatePlayer() {
+            player.velocityY += gravity;
+            player.y += player.velocityY;
+
+            const groundLevel = getGroundLevel() - player.height;
+            if (player.y >= groundLevel) {
+                player.y = groundLevel;
+                player.velocityY = 0;
+                player.jumping = false;
+            }
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (!gameRunning) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw sky gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(0.7, '#E0F6FF');
+            gradient.addColorStop(0.7, '#90EE90');
+            gradient.addColorStop(1, '#90EE90');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            drawClouds();
+            drawGround();
+            updatePlayer();
+            drawPlayer();
+            updateObstacles();
+            obstacles.forEach(drawObstacle);
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Start game
+        function startGame() {
+            gameRunning = true;
+            score = 0;
+            gameSpeed = 6;
+            obstacles = [];
+            obstacleTimer = 0;
+            scoreBoard.textContent = 'Score: 0';
+            gameOverScreen.style.display = 'none';
+            startScreen.style.display = 'none';
+            initPlayer();
+            gameLoop();
+        }
+
+        // End game
+        function endGame() {
+            gameRunning = false;
+            finalScoreEl.textContent = 'Score: ' + score;
+            
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('highScore', highScore);
+            }
+            highScoreEl.textContent = 'High Score: ' + highScore;
+            
+            gameOverScreen.style.display = 'block';
+        }
+
+        // Event listeners
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (gameRunning) jump();
+        });
+
+        canvas.addEventListener('click', () => {
+            if (gameRunning) jump();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && gameRunning) {
+                e.preventDefault();
+                jump();
+            }
+        });
+
+        startBtn.addEventListener('click', startGame);
+        restartBtn.addEventListener('click', startGame);
+
+        // Initialize
+        initPlayer();
+    </script>
+</body>
+</html>
